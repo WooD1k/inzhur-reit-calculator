@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inzhur REIT — Калькулятор портфеля</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #0f1117; --bg2: #181c27; --bg3: #1e2435; --border: #2a3045;
+  --text: #e8eaf0; --text2: #8b92a8; --text3: #555e78;
+  --accent: #4f8ef7; --green: #2ec98a; --orange: #f07b3a; --red: #e85858; --purple: #9b8eff;
+  --success-bg: rgba(46,201,138,0.1); --success-text: #2ec98a;
+  --accent-bg: rgba(79,142,247,0.1); --accent-text: #4f8ef7;
+  font-size: 14px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 16px; min-height: 100vh; }
+.header { margin-bottom: 20px; }
+.header h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+.header p { font-size: 12px; color: var(--text3); margin-top: 3px; }
+.tabs { display: flex; gap: 2px; margin-bottom: 20px; background: var(--bg2); border-radius: 10px; padding: 3px; border: 1px solid var(--border); }
+.tab-btn { flex: 1; padding: 8px 12px; font-size: 13px; font-weight: 500; background: none; border: none; border-radius: 8px; color: var(--text2); cursor: pointer; transition: all 0.2s; }
+.tab-btn.active { background: var(--bg3); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.ctrl { display: flex; flex-direction: column; gap: 6px; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+.ctrl-label { font-size: 11px; color: var(--text2); display: flex; justify-content: space-between; }
+.ctrl-label span { color: var(--text); font-weight: 600; }
+input[type=range] { width: 100%; accent-color: var(--accent); height: 4px; cursor: pointer; }
+.input-row { display: flex; gap: 6px; align-items: center; }
+.input-row input[type=number], .input-row select { flex: 1; font-size: 13px; font-weight: 600; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg3); color: var(--text); height: 34px; outline: none; }
+.input-row input[type=number]:focus, .input-row select:focus { border-color: var(--accent); }
+.input-row span { font-size: 11px; color: var(--text3); white-space: nowrap; }
+select option { background: var(--bg3); }
+.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 20px; }
+.metric { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.metric-label { font-size: 11px; color: var(--text2); margin-bottom: 5px; }
+.metric-value { font-size: 18px; font-weight: 700; color: var(--text); line-height: 1.1; }
+.metric-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+.metric.success { background: var(--success-bg); border-color: rgba(46,201,138,0.25); }
+.metric.success .metric-label { color: var(--success-text); }
+.metric.success .metric-value { color: var(--success-text); }
+.metric.success .metric-sub { color: rgba(46,201,138,0.6); }
+.metric.accent { background: var(--accent-bg); border-color: rgba(79,142,247,0.25); }
+.metric.accent .metric-label { color: var(--accent-text); }
+.metric.accent .metric-value { color: var(--accent-text); }
+.metric.accent .metric-sub { color: rgba(79,142,247,0.6); }
+.milestone { background: var(--success-bg); border: 1px solid rgba(46,201,138,0.25); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; color: var(--success-text); font-weight: 500; }
+.section-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin: 20px 0 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+.legend span { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+.leg-sq { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+.chart-wrap { position: relative; width: 100%; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 16px; }
+.progress-block { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+.progress-block-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+.progress-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+.progress-row strong { color: var(--text); }
+.progress-bar-wrap { background: var(--bg3); border-radius: 99px; height: 6px; margin: 4px 0; overflow: hidden; }
+.progress-bar { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--green), #1db87a); transition: width 0.4s ease; }
+.progress-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text3); margin-top: 4px; }
+.note { font-size: 11px; color: var(--text3); margin-top: -8px; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Inzhur REIT — Калькулятор портфеля</h1>
+  <p>Введіть свої дані — калькулятор побудує індивідуальний прогноз</p>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('forecast')">Прогноз портфеля</button>
+  <button class="tab-btn" onclick="switchTab('divgoal')">Ціль по дивідендах</button>
+</div>
+
+<!-- TAB 1 -->
+<div id="tab-forecast" class="tab-panel active">
+
+  <div class="controls">
+    <div class="ctrl">
+      <div class="ctrl-label">Місяць початку</div>
+      <div class="input-row">
+        <select id="startMonth" onchange="renderForecast()">
+          <option value="0">Січень</option><option value="1">Лютий</option>
+          <option value="2">Березень</option><option value="3">Квітень</option>
+          <option value="4">Травень</option><option value="5">Червень</option>
+          <option value="6">Липень</option><option value="7">Серпень</option>
+          <option value="8">Вересень</option><option value="9">Жовтень</option>
+          <option value="10">Листопад</option><option value="11">Грудень</option>
+        </select>
+      </div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-label">Рік початку</div>
+      <div class="input-row">
+        <input type="number" id="startYear" value="2026" min="2020" max="2040" step="1" oninput="renderForecast()">
+      </div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-label">Нараховано дивідендів (поточний міс.)</div>
+      <div class="input-row">
+        <input type="number" id="startAccrual" value="0" min="0" max="9999999" step="100" oninput="renderForecast()">
+        <span>₴</span>
+      </div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-label">Кількість сертифікатів</div>
+      <div class="input-row">
+        <input type="number" id="initCerts" value="0" min="0" max="9999999" step="1" oninput="renderForecast()">
+        <span>шт.</span>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="controls">
+    <div class="ctrl">
+      <div class="ctrl-label">Зростання дохідності/міс. <span id="growthVal">1.5%</span></div>
+      <input type="range" id="growthSlider" min="0" max="4" step="0.1" value="1.5" oninput="renderForecast()">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-label">Вартість сертифіката (грн) <span id="priceVal">10.63</span></div>
+      <input type="range" id="priceSlider" min="1" max="50" step="0.01" value="10.63" oninput="renderForecast()">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-label">Зростання ціни серт./міс. <span id="priceGrowthVal">0.0%</span></div>
+      <input type="range" id="priceGrowthSlider" min="0" max="3" step="0.1" value="0" oninput="renderForecast()">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-label">Доп. інвестування/міс. (грн) <span id="extraVal">0</span></div>
+      <input type="range" id="extraSlider" min="0" max="50000" step="500" value="0" oninput="renderForecast()">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-label">Горизонт прогнозу <span id="horizonVal">2035</span></div>
+      <input type="range" id="horizonSlider" min="2027" max="2040" step="1" value="2035" oninput="renderForecast()">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-label">Ціль портфеля</div>
+      <div class="input-row">
+        <input type="number" id="targetInput" value="1000000" min="100000" max="99999999" step="50000" oninput="renderForecast()">
+        <span>грн</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="milestone" class="milestone" style="display:none;"></div>
+  <div id="metrics" class="metrics"></div>
+
+  <div class="section-title">Вартість портфеля</div>
+  <div class="legend">
+    <span><span class="leg-sq" style="background:#f07b3a;"></span>Вартість портфеля</span>
+    <span><span class="leg-sq" style="background:rgba(232,88,88,0.5);border:1px dashed #e85858;"></span><span id="targetLegendLabel">Ціль: 1 000 000 грн</span></span>
+  </div>
+  <div class="chart-wrap" style="height:260px;"><canvas id="portfolioChart"></canvas></div>
+
+  <div class="section-title">Дивіденди по місяцях</div>
+  <div class="legend">
+    <span><span class="leg-sq" style="background:#4f8ef7;"></span>Нараховано (факт)</span>
+    <span><span class="leg-sq" style="background:rgba(79,142,247,0.35);"></span>Нараховано (прогноз)</span>
+    <span><span class="leg-sq" style="background:#2ec98a;"></span>Виплачено (факт)</span>
+    <span><span class="leg-sq" style="background:rgba(46,201,138,0.35);"></span>Виплачено (прогноз)</span>
+    <span id="extraLegend" style="display:none;"><span class="leg-sq" style="background:#9b8eff;"></span>Доп. інвестиції</span>
+  </div>
+  <div class="chart-wrap" style="height:220px;"><canvas id="divChart"></canvas></div>
+
+  <div class="section-title">Кількість сертифікатів</div>
+  <div class="legend"><span><span class="leg-sq" style="background:#555e78;"></span>Сертифікатів (шт.)</span></div>
+  <div class="chart-wrap" style="height:180px;"><canvas id="certsChart"></canvas></div>
+
+  <p class="note" id="noteText"></p>
+</div>
+
+<!-- TAB 2 -->
+<div id="tab-divgoal" class="tab-panel">
+  <div class="controls">
+    <div class="ctrl">
+      <div class="ctrl-label">Бажані дивіденди/міс. (на руки)</div>
+      <div class="input-row">
+        <input type="number" id="divGoal" value="20000" min="1000" max="999999" step="1000" oninput="renderDivGoal()">
+        <span>грн</span>
+      </div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-label">Вартість сертифіката (грн) <span id="dg_priceVal">10.63</span></div>
+      <input type="range" id="dg_priceSlider" min="1" max="50" step="0.01" value="10.63" oninput="renderDivGoal()">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-label">Дивіденд на 1 сертифікат (грн)</div>
+      <div class="input-row">
+        <input type="number" id="dg_ypcInput" value="0" min="0" max="100" step="0.0001" oninput="renderDivGoal()">
+        <span>грн/серт.</span>
+      </div>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-label">Доп. інвестування/міс. (грн) <span id="dg_extraVal">0</span></div>
+      <input type="range" id="dg_extraSlider" min="0" max="50000" step="500" value="0" oninput="renderDivGoal()">
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-label">Поточна кількість сертифікатів</div>
+      <div class="input-row">
+        <input type="number" id="dg_initCerts" value="0" min="0" max="9999999" step="1" oninput="renderDivGoal()">
+        <span>шт.</span>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div id="dg_metrics" class="metrics"></div>
+
+  <div class="progress-block">
+    <div class="progress-block-title">Прогрес до цілі</div>
+    <div class="progress-row">
+      <span>Зараз: <strong id="dg_current_div">0</strong> грн/міс.</span>
+      <span>Ціль: <strong id="dg_goal_label">0</strong> грн/міс.</span>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="dg_progress_bar" style="width:0%"></div></div>
+    <div class="progress-labels"><span id="dg_progress_pct">0%</span><span id="dg_progress_remaining"></span></div>
+  </div>
+
+  <div class="section-title">Щомісячні дивіденди на руки</div>
+  <div class="legend">
+    <span><span class="leg-sq" style="background:#2ec98a;"></span>Виплачено (факт)</span>
+    <span><span class="leg-sq" style="background:rgba(46,201,138,0.35);"></span>Виплачено (прогноз)</span>
+    <span><span class="leg-sq" style="background:rgba(232,88,88,0.5);border:1px dashed #e85858;"></span>Ціль</span>
+  </div>
+  <div class="chart-wrap" style="height:240px;"><canvas id="dg_divChart"></canvas></div>
+
+  <div class="section-title">Кількість сертифікатів</div>
+  <div class="legend"><span><span class="leg-sq" style="background:#555e78;"></span>Сертифікатів (шт.)</span></div>
+  <div class="chart-wrap" style="height:180px;"><canvas id="dg_certsChart"></canvas></div>
+
+  <p class="note" id="dg_note"></p>
+</div>
+
+<script>
+var TAX = 0.1399;
+var MONTH_SHORT = ['Січ','Лют','Бер','Кві','Тра','Чер','Лип','Сер','Вер','Жов','Лис','Гру'];
+var MONTH_FULL  = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+
+function mShort(startMo, startYr, idx) {
+  var t = startMo + idx;
+  var mo = t % 12, yr = startYr + Math.floor(t / 12);
+  return MONTH_SHORT[mo] + (mo === 0 ? " '" + String(yr).slice(2) : '');
+}
+function mFull(startMo, startYr, idx) {
+  var t = startMo + idx;
+  return MONTH_FULL[t % 12] + ' ' + (startYr + Math.floor(t / 12));
+}
+function fmt(n) { return Math.round(n).toLocaleString('uk-UA'); }
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(function(b, i) {
+    b.classList.toggle('active', (i === 0 && name === 'forecast') || (i === 1 && name === 'divgoal'));
+  });
+  document.getElementById('tab-forecast').classList.toggle('active', name === 'forecast');
+  document.getElementById('tab-divgoal').classList.toggle('active', name === 'divgoal');
+}
+
+var chart1, chart2, chart3, dg1, dg2;
+
+function mkOptions(ttTitle, ttLabel, yFmt) {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1e2435', borderColor: '#2a3045', borderWidth: 1,
+        titleColor: '#e8eaf0', bodyColor: '#8b92a8',
+        callbacks: { title: ttTitle, label: ttLabel }
+      }
+    },
+    scales: {
+      x: { ticks: { color: '#555e78', autoSkip: true, maxTicksLimit: 14, maxRotation: 45, font: { size: 11 } }, grid: { color: 'rgba(42,48,69,0.6)' } },
+      y: { ticks: { color: '#555e78', font: { size: 11 }, callback: yFmt }, grid: { color: 'rgba(42,48,69,0.6)' } }
+    }
+  };
+}
+
+// ===== TAB 1 =====
+function renderForecast() {
+  var startMo  = parseInt(document.getElementById('startMonth').value);
+  var startYr  = parseInt(document.getElementById('startYear').value) || 2026;
+  var accrual0 = parseFloat(document.getElementById('startAccrual').value) || 0;
+  var init     = Math.max(0, parseInt(document.getElementById('initCerts').value) || 0);
+  var g        = parseFloat(document.getElementById('growthSlider').value) / 100;
+  var p        = parseFloat(document.getElementById('priceSlider').value);
+  var pg       = parseFloat(document.getElementById('priceGrowthSlider').value) / 100;
+  var ex       = parseFloat(document.getElementById('extraSlider').value);
+  var hor      = parseInt(document.getElementById('horizonSlider').value);
+  var tgt      = Math.max(100000, parseInt(document.getElementById('targetInput').value) || 1000000);
+
+  document.getElementById('growthVal').textContent      = (g * 100).toFixed(1) + '%';
+  document.getElementById('priceVal').textContent       = p.toFixed(2);
+  document.getElementById('priceGrowthVal').textContent = (pg * 100).toFixed(1) + '%';
+  document.getElementById('extraVal').textContent       = fmt(ex);
+  document.getElementById('horizonVal').textContent     = hor;
+  document.getElementById('extraLegend').style.display  = ex > 0 ? '' : 'none';
+  document.getElementById('targetLegendLabel').textContent = 'Ціль: ' + fmt(tgt) + ' грн';
+
+  var maxM = (hor - startYr + 1) * 12 - startMo;
+  if (maxM < 2) { maxM = 2; }
+
+  var ypc   = (init > 0 && accrual0 > 0) ? accrual0 / init : 0;
+  var certs = init;
+  var price = p;
+  var paid0 = accrual0 * (1 - TAX);
+
+  var accArr   = [accrual0];
+  var paidArr  = [paid0];
+  var certsArr = [init];
+  var pfArr    = [init * p];
+  var prArr    = [p];
+  var extraArr = [0];
+  var sl = [mShort(startMo, startYr, 0)];
+  var fl = [mFull(startMo, startYr, 0)];
+
+  var ms = (init * p >= tgt && tgt > 0) ? 0 : null;
+
+  for (var i = 1; i < maxM; i++) {
+    price *= (1 + pg);
+    ypc   *= (1 + g);
+    var acc  = ypc * certs;
+    var paid = acc * (1 - TAX);
+    certs += Math.floor(paid / price) + Math.floor(ex / price);
+    var pf = certs * price;
+    accArr.push(acc);
+    paidArr.push(paid);
+    certsArr.push(certs);
+    pfArr.push(pf);
+    prArr.push(price);
+    extraArr.push(ex > 0 ? ex : null);
+    sl.push(mShort(startMo, startYr, i));
+    fl.push(mFull(startMo, startYr, i));
+    if (ms === null && pf >= tgt) { ms = i; }
+  }
+
+  var n = sl.length;
+  var certGrowth = certsArr[n - 1] - init;
+  var totalPaid  = paidArr.slice(1).reduce(function(a, b) { return a + b; }, 0);
+  var totalExtra = ex * Math.max(0, n - 1);
+
+  var milEl = document.getElementById('milestone');
+  milEl.style.display = '';
+  milEl.textContent = ms !== null
+    ? 'Ціль ' + fmt(tgt) + ' грн: ' + fl[ms] + (ms > 0 ? ' — через ' + ms + ' міс.' : ' — вже досягнуто!')
+    : 'Ціль ' + fmt(tgt) + ' грн не досягається до ' + hor + ' р. — спробуй змінити параметри.';
+
+  var mH = ms !== null
+    ? '<div class="metric success"><div class="metric-label">Ціль ' + fmt(tgt) + ' грн</div><div class="metric-value">' + fl[ms] + '</div><div class="metric-sub">' + (ms > 0 ? 'через ' + ms + ' міс.' : 'вже досягнуто') + '</div></div>'
+    : '<div class="metric success"><div class="metric-label">Ціль ' + fmt(tgt) + ' грн</div><div class="metric-value">не до ' + hor + '</div><div class="metric-sub">змін параметри</div></div>';
+
+  document.getElementById('metrics').innerHTML = mH
+    + '<div class="metric"><div class="metric-label">Портфель зараз</div><div class="metric-value">' + fmt(init * p) + ' грн</div><div class="metric-sub">' + fmt(init) + ' серт. x ' + p.toFixed(2) + '</div></div>'
+    + '<div class="metric"><div class="metric-label">Виплачено дивідендів</div><div class="metric-value">' + fmt(totalPaid) + ' грн</div><div class="metric-sub">за прогнозний період</div></div>'
+    + (ex > 0 ? '<div class="metric"><div class="metric-label">Додатково вкладено</div><div class="metric-value">' + fmt(totalExtra) + ' грн</div><div class="metric-sub">за прогнозний період</div></div>' : '')
+    + '<div class="metric"><div class="metric-label">Нових сертифікатів</div><div class="metric-value">+' + fmt(certGrowth) + '</div><div class="metric-sub">від реінвестування' + (ex > 0 ? ' + доп.' : '') + '</div></div>';
+
+  document.getElementById('noteText').textContent = (ms !== null && ms > 0)
+    ? 'На момент досягнення цілі: ' + fmt(certsArr[ms]) + ' серт. x ' + prArr[ms].toFixed(2) + ' грн = ' + fmt(pfArr[ms]) + ' грн.' : '';
+
+  var tt = function(items) { return fl[items[0].dataIndex]; };
+  var tgtLine = sl.map(function() { return tgt; });
+  var factAcc  = accArr.map(function(v, i)  { return i === 0 ? v : null; });
+  var factPaid = paidArr.map(function(v, i) { return i === 0 ? v : null; });
+  var projAcc  = accArr.map(function(v, i)  { return i === 0 ? null : v; });
+  var projPaid = paidArr.map(function(v, i) { return i === 0 ? null : v; });
+
+  if (chart1) { chart1.destroy(); }
+  if (chart2) { chart2.destroy(); }
+  if (chart3) { chart3.destroy(); }
+
+  chart1 = new Chart(document.getElementById('portfolioChart'), {
+    type: 'line',
+    data: { labels: sl, datasets: [
+      { label: 'Портфель', data: pfArr, borderColor: '#f07b3a', backgroundColor: 'rgba(240,123,58,0.08)', pointRadius: 1, fill: true, tension: 0.3, borderWidth: 2 },
+      { label: 'Ціль', data: tgtLine, borderColor: '#e85858', borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, fill: false }
+    ]},
+    options: mkOptions(tt,
+      function(ctx) { return ctx.datasetIndex === 1 ? null : 'Портфель: ' + fmt(ctx.parsed.y) + ' грн'; },
+      function(v) { return (v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : (v / 1000).toFixed(0) + 'k') + ' грн'; }
+    )
+  });
+
+  chart2 = new Chart(document.getElementById('divChart'), {
+    type: 'bar',
+    data: { labels: sl, datasets: [
+      { label: 'Нараховано (факт)',    data: factAcc,  backgroundColor: '#4f8ef7', stack: 'a' },
+      { label: 'Нараховано (прогноз)',data: projAcc,  backgroundColor: 'rgba(79,142,247,0.3)', borderColor: '#4f8ef7', borderWidth: 1, stack: 'a' },
+      { label: 'Виплачено (факт)',    data: factPaid, backgroundColor: '#2ec98a', stack: 'b' },
+      { label: 'Виплачено (прогноз)',data: projPaid, backgroundColor: 'rgba(46,201,138,0.3)', borderColor: '#2ec98a', borderWidth: 1, stack: 'b' },
+      { label: 'Доп. інвестиції',    data: extraArr, backgroundColor: 'rgba(155,142,255,0.5)', borderColor: '#9b8eff', borderWidth: 1, stack: 'c' }
+    ]},
+    options: mkOptions(tt,
+      function(ctx) { return ctx.parsed.y ? ctx.dataset.label + ': ' + fmt(ctx.parsed.y) + ' грн' : ''; },
+      function(v) { return (v / 1000).toFixed(0) + 'k'; }
+    )
+  });
+
+  chart3 = new Chart(document.getElementById('certsChart'), {
+    type: 'line',
+    data: { labels: sl, datasets: [{ label: 'Сертифікатів', data: certsArr, borderColor: '#555e78', backgroundColor: 'rgba(85,94,120,0.15)', pointRadius: 1, fill: true, tension: 0.3 }]},
+    options: mkOptions(tt,
+      function(ctx) { return 'Сертифікатів: ' + fmt(ctx.parsed.y) + ' шт.'; },
+      function(v) { return fmt(v); }
+    )
+  });
+}
+
+// ===== TAB 2 =====
+function renderDivGoal() {
+  var goalPaid = parseFloat(document.getElementById('divGoal').value) || 20000;
+  var p        = parseFloat(document.getElementById('dg_priceSlider').value);
+  var ypcFixed = parseFloat(document.getElementById('dg_ypcInput').value) || 0;
+  var ex       = parseFloat(document.getElementById('dg_extraSlider').value);
+  var dgInit   = Math.max(0, parseInt(document.getElementById('dg_initCerts').value) || 0);
+
+  document.getElementById('dg_priceVal').textContent = p.toFixed(2);
+  document.getElementById('dg_extraVal').textContent = fmt(ex);
+
+  var goalAccrual  = goalPaid / (1 - TAX);
+  var certsNeeded  = ypcFixed > 0 ? Math.ceil(goalAccrual / ypcFixed) : 0;
+  var investNeeded = certsNeeded * p;
+  var shortfall    = Math.max(0, certsNeeded - dgInit);
+  var investShort  = shortfall * p;
+  var curPaid      = dgInit * ypcFixed * (1 - TAX);
+  var pct          = goalPaid > 0 ? Math.min(100, (curPaid / goalPaid) * 100) : 0;
+
+  document.getElementById('dg_current_div').textContent        = fmt(curPaid);
+  document.getElementById('dg_goal_label').textContent         = fmt(goalPaid);
+  document.getElementById('dg_progress_bar').style.width       = pct.toFixed(1) + '%';
+  document.getElementById('dg_progress_pct').textContent       = pct.toFixed(1) + '%';
+  document.getElementById('dg_progress_remaining').textContent = 'Залишилось: ' + fmt(Math.max(0, goalPaid - curPaid)) + ' грн/міс.';
+
+  var now = new Date();
+  var startMo = now.getMonth();
+  var startYr = now.getFullYear();
+
+  var MAX = 120, c = dgInit;
+  var paidArr = [curPaid], certsArr = [dgInit];
+  var sl = [mShort(startMo, startYr, 0)], fl = [mFull(startMo, startYr, 0)];
+  var gm = (curPaid >= goalPaid) ? 0 : null;
+
+  for (var m = 1; m < MAX; m++) {
+    var pd = ypcFixed * c * (1 - TAX);
+    c += Math.floor(pd / p) + Math.floor(ex / p);
+    paidArr.push(pd); certsArr.push(c);
+    sl.push(mShort(startMo, startYr, m)); fl.push(mFull(startMo, startYr, m));
+    if (gm === null && pd >= goalPaid) { gm = m; }
+    if (gm !== null && m > gm + 3) { break; }
+  }
+
+  var metricsHTML = '';
+  if (ypcFixed > 0) {
+    metricsHTML =
+      '<div class="metric accent"><div class="metric-label">Потрібно сертифікатів</div><div class="metric-value">' + fmt(certsNeeded) + ' шт.</div><div class="metric-sub">для ' + fmt(goalPaid) + ' грн/міс.</div></div>'
+      + '<div class="metric accent"><div class="metric-label">Сума інвестицій</div><div class="metric-value">' + fmt(investNeeded) + ' грн</div><div class="metric-sub">' + fmt(certsNeeded) + ' x ' + p.toFixed(2) + ' грн</div></div>'
+      + '<div class="metric"><div class="metric-label">Ще докупити</div><div class="metric-value">' + fmt(shortfall) + ' шт.</div><div class="metric-sub">~' + fmt(investShort) + ' грн</div></div>';
+  } else {
+    metricsHTML = '<div class="metric"><div class="metric-label">Введіть дивіденд на сертифікат</div><div class="metric-value">—</div><div class="metric-sub">для розрахунку</div></div>';
+  }
+  metricsHTML += gm !== null
+    ? '<div class="metric success"><div class="metric-label">Досягнення цілі</div><div class="metric-value">' + fl[gm] + '</div><div class="metric-sub">' + (gm > 0 ? 'через ' + gm + ' міс.' : 'вже досягнуто') + '</div></div>'
+    : '<div class="metric success"><div class="metric-label">Досягнення цілі</div><div class="metric-value">&gt;10 років</div><div class="metric-sub">змін параметри</div></div>';
+
+  document.getElementById('dg_metrics').innerHTML = metricsHTML;
+  document.getElementById('dg_note').textContent = (gm !== null && gm > 0)
+    ? 'У ' + fl[gm] + ': ' + fmt(certsArr[gm]) + ' серт. — ' + fmt(paidArr[gm]) + ' грн/міс. на руки.' : '';
+
+  if (dg1) { dg1.destroy(); }
+  if (dg2) { dg2.destroy(); }
+
+  var tt2 = function(items) { return fl[items[0].dataIndex]; };
+  var tgtL  = sl.map(function() { return goalPaid; });
+  var factPd = paidArr.map(function(v, i) { return i === 0 ? v : null; });
+  var projPd = paidArr.map(function(v, i) { return i === 0 ? null : v; });
+
+  dg1 = new Chart(document.getElementById('dg_divChart'), {
+    type: 'bar',
+    data: { labels: sl, datasets: [
+      { label: 'Виплачено (факт)',    data: factPd, backgroundColor: '#2ec98a', stack: 'a' },
+      { label: 'Виплачено (прогноз)',data: projPd, backgroundColor: 'rgba(46,201,138,0.3)', borderColor: '#2ec98a', borderWidth: 1, stack: 'a' },
+      { label: 'Ціль', data: tgtL, type: 'line', borderColor: '#e85858', borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, fill: false, order: -1 }
+    ]},
+    options: mkOptions(tt2,
+      function(ctx) { return ctx.parsed.y ? ctx.dataset.label + ': ' + fmt(ctx.parsed.y) + ' грн' : ''; },
+      function(v) { return (v / 1000).toFixed(0) + 'k'; }
+    )
+  });
+
+  dg2 = new Chart(document.getElementById('dg_certsChart'), {
+    type: 'line',
+    data: { labels: sl, datasets: [{ label: 'Сертифікатів', data: certsArr, borderColor: '#555e78', backgroundColor: 'rgba(85,94,120,0.15)', pointRadius: 1, fill: true, tension: 0.3 }]},
+    options: mkOptions(tt2,
+      function(ctx) { return 'Сертифікатів: ' + fmt(ctx.parsed.y) + ' шт.'; },
+      function(v) { return fmt(v); }
+    )
+  });
+}
+
+// Set current month as default for startMonth
+(function() {
+  var now = new Date();
+  document.getElementById('startMonth').value = now.getMonth();
+  document.getElementById('startYear').value = now.getFullYear();
+})();
+
+renderForecast();
+renderDivGoal();
+</script>
+</body>
+</html>
